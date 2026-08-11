@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Permissions -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Task Call"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.TaskCall">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".AddTaskActivity"/>
+
+        <activity
+            android:name=".alarm.IncomingReminderActivity"
+            android:showOnLockScreen="true"
+            android:turnScreenOn="true"
+            android:exported="false"/>
+
+        <activity
+            android:name=".TaskCompletedActivity"
+            android:exported="false"/>
+
+        <service
+            android:name=".alarm.ReminderService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false"/>
+
+        <receiver
+            android:name=".alarm.AlarmReceiver"
+            android:exported="false"/>
+
+        <receiver
+            android:name=".alarm.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
+        <activity android:name=".SettingsActivity" android:exported="false"/>
+        <activity android:name=".StatisticsActivity" android:exported="false"/>
+        <activity android:name=".CalendarActivity" android:exported="false"/>
+        <activity android:name=".screens.AiAssistantActivity" android:exported="false"/>
+        <activity android:name=".screens.NotesActivity" android:exported="false"/>
+        <activity android:name=".screens.SmartLocationReminderActivity" android:exported="false"/>
+    </application>
+</manifest>
