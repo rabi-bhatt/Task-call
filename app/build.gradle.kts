@@ -8,9 +8,9 @@ android {
         version = release(36) {
             minorApiLevel = 1
         }
-    buildFeatures {
-        viewBinding = true
-    }
+        buildFeatures {
+            viewBinding = true
+        }
     }
 
     defaultConfig {
@@ -34,6 +34,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    packaging {
+        resources {
+            excludes += "META-INF/androidx.cardview_cardview.version"
+        }
+    }
 }
 
 dependencies {
@@ -46,6 +52,7 @@ dependencies {
 
     // Room (database)
     implementation("androidx.room:room-runtime:2.6.1")
+    implementation(libs.cardview.v7)
     annotationProcessor("androidx.room:room-compiler:2.6.1")
 
     // Lifecycle (ViewModel + LiveData)
@@ -57,8 +64,12 @@ dependencies {
     implementation("androidx.navigation:navigation-ui:2.7.7")
 
     // MPAndroidChart (for statistics)
-    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
-
+    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0") {
+        exclude(group = "com.android.support")
+    }
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Free map (OpenStreetMap tiles, no API key/billing needed)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
     // Default test dependencies (keep these, don't delete)
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

@@ -21,7 +21,7 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String KEY_LANG    = "language";
     private static final String KEY_VOICE   = "voice_gender";
     private static final String KEY_REPEAT  = "repeat_until_done";
-
+    private static final String KEY_VOICE_LANG = "voice_lang";
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -36,6 +36,8 @@ public class SettingsActivity extends AppCompatActivity {
         setupVolumeSeekBar();
         setupDarkModeSwitch();
         setupRepeatSwitch();
+
+        binding.btnBack.setOnClickListener(v -> finish());
     }
 
     private void setupVoiceLanguageSpinner() {
@@ -44,14 +46,14 @@ public class SettingsActivity extends AppCompatActivity {
                 this, android.R.layout.simple_spinner_dropdown_item, options);
         binding.spinnerVoiceLanguage.setAdapter(adapter);
 
-        int saved = prefs.getInt(KEY_LANG, 0);
+        int saved = prefs.getInt(KEY_VOICE_LANG, 0);
         binding.spinnerVoiceLanguage.setSelection(saved);
         binding.spinnerVoiceLanguage.setOnItemSelectedListener(
                 new android.widget.AdapterView.OnItemSelectedListener() {
                     @Override
                     public void onItemSelected(android.widget.AdapterView<?> parent,
                                                android.view.View view, int position, long id) {
-                        prefs.edit().putInt("voice_lang", position).apply();
+                        prefs.edit().putInt(KEY_VOICE_LANG, position).apply();
                     }
                     @Override
                     public void onNothingSelected(android.widget.AdapterView<?> parent) {}

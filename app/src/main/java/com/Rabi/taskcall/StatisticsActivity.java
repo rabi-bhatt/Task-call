@@ -35,6 +35,8 @@ public class StatisticsActivity extends AppCompatActivity {
 
         taskViewModel = new ViewModelProvider(this).get(TaskViewModel.class);
 
+        binding.btnBack.setOnClickListener(v -> finish());
+
         observeCounts();
     }
 

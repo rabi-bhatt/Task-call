@@ -18,4 +18,11 @@
     <color name="pending_text">#E65100</color>
     <color name="completed_bg">#E8F5E9</color>
     <color name="completed_text">#2E7D32</color>
+    <color name="note_color_1">#FFF8E1</color>
+    <color name="note_color_2">#E8F5E9</color>
+    <color name="note_color_3">#EAF4FF</color>
+    <color name="note_color_4">#F2ECFF</color>
+    <color name="note_color_5">#FFECEF</color>
+    <color name="pin_badge_bg">#EEF0FF</color>
+    <color name="chip_unselected_bg">#FFFFFF</color>
 </resources>

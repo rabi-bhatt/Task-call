@@ -12,6 +12,11 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -21,7 +26,7 @@
         android:theme="@style/Theme.TaskCall">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".OnboardingActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -29,11 +34,15 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"/>
+
         <activity android:name=".AddTaskActivity"/>
 
         <activity
             android:name=".alarm.IncomingReminderActivity"
-            android:showOnLockScreen="true"
+            android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:exported="false"/>
 
@@ -57,11 +66,15 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".location.GeofenceBroadcastReceiver"
+            android:exported="false"/>
         <activity android:name=".SettingsActivity" android:exported="false"/>
         <activity android:name=".StatisticsActivity" android:exported="false"/>
         <activity android:name=".CalendarActivity" android:exported="false"/>
         <activity android:name=".screens.AiAssistantActivity" android:exported="false"/>
         <activity android:name=".screens.NotesActivity" android:exported="false"/>
         <activity android:name=".screens.SmartLocationReminderActivity" android:exported="false"/>
+        <activity android:name=".location.LocationPickerActivity" android:exported="false"/>
     </application>
 </manifest>

@@ -33,6 +33,8 @@ public class CalendarActivity extends AppCompatActivity {
 
         taskViewModel = new ViewModelProvider(this).get(TaskViewModel.class);
 
+        binding.btnBack.setOnClickListener(v -> finish());
+
         setupRecyclerView();
         setupCalendar();
         observeTasks();

@@ -1,17 +1,22 @@
 package com.Rabi.taskcall.alarm;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.util.Log;
 
 import com.Rabi.taskcall.data.model.Task;
 
 import java.util.Locale;
+import java.util.Set;
 
 public class VoiceReminderHelper {
 
     private static final String TAG = "VoiceReminderHelper";
+    private static final String PREFS_NAME = "TaskCallPrefs";
+    private static final String KEY_VOICE_GENDER = "voice_gender"; // 0 = Male, 1 = Female
 
     private TextToSpeech tts;
     private boolean isReady = false;
@@ -26,27 +31,22 @@ public class VoiceReminderHelper {
             if (status == TextToSpeech.SUCCESS) {
                 isReady = true;
 
-                // Choose language based on voice gender setting
-                // For now both use Nepali — we'll add gender in settings later
-                int result = tts.setLanguage(new Locale("ne", "NP"));
+                Locale ttsLocale = new Locale("ne", "NP");
+                int result = tts.setLanguage(ttsLocale);
 
                 if (result == TextToSpeech.LANG_MISSING_DATA ||
                         result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    // Nepali not available — fall back to English
                     Log.w(TAG, "Nepali TTS not available, using English");
-                    tts.setLanguage(Locale.ENGLISH);
+                    ttsLocale = Locale.ENGLISH;
+                    tts.setLanguage(ttsLocale);
                 }
 
-                // Set volume
+                applyVoiceGender(tts, ttsLocale);
                 setVolume(task.volumeLevel);
 
-                // Build the message
                 String message = buildMessage(task);
-
-                // Speak
                 tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "task_reminder");
 
-                // Check when done speaking
                 tts.setOnUtteranceProgressListener(
                         new android.speech.tts.UtteranceProgressListener() {
                             @Override
@@ -73,8 +73,45 @@ public class VoiceReminderHelper {
         });
     }
 
+    private void applyVoiceGender(TextToSpeech tts, Locale ttsLocale) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        boolean wantFemale = prefs.getInt(KEY_VOICE_GENDER, 0) == 1;
+
+        boolean matchedExplicitVoice = false;
+        try {
+            Set<Voice> voices = tts.getVoices();
+            if (voices != null) {
+                for (Voice voice : voices) {
+                    if (voice.getLocale() == null
+                            || !voice.getLocale().getLanguage().equals(ttsLocale.getLanguage())) {
+                        continue;
+                    }
+                    String name = voice.getName().toLowerCase(Locale.US);
+                    boolean isFemaleVoice = name.contains("female");
+                    boolean isMaleVoice = name.contains("male") && !isFemaleVoice;
+                    if ((wantFemale && isFemaleVoice) || (!wantFemale && isMaleVoice)) {
+                        tts.setVoice(voice);
+                        matchedExplicitVoice = true;
+                        break;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Could not query TTS voices: " + e.getMessage());
+        }
+
+        if (matchedExplicitVoice) {
+            tts.setPitch(1.0f);
+            tts.setSpeechRate(1.0f);
+        } else if (wantFemale) {
+            tts.setPitch(1.35f);
+            tts.setSpeechRate(1.05f);
+        } else {
+            tts.setPitch(0.70f);
+            tts.setSpeechRate(0.95f);
+        }
+    }
     private String buildMessage(Task task) {
-        // Nepali message
         return "तपाईंको " + task.title + " गर्ने समय भयो। कृपया यो काम पूरा गर्नुहोस्।";
     }
 

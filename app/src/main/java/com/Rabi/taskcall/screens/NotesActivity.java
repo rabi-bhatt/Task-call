@@ -1,185 +1,249 @@
 package com.Rabi.taskcall.screens;
 
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.os.Bundle;
-import android.view.Gravity;
-import android.widget.EditText;
-import android.widget.GridLayout;
-import android.widget.HorizontalScrollView;
+import android.app.AlertDialog;
+import android.graphics.drawable.GradientDrawable;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 import android.widget.Toast;
+import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.Rabi.taskcall.R;
-import com.Rabi.taskcall.widgets.TaskCallUi;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
+import com.Rabi.taskcall.data.model.Note;
+import com.Rabi.taskcall.databinding.ActivityNotesBinding;
+import com.Rabi.taskcall.databinding.DialogAddNoteBinding;
+import com.Rabi.taskcall.ui.viewmodel.NoteViewModel;
+import com.google.android.material.chip.Chip;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class NotesActivity extends AppCompatActivity {
-    private LinearLayout notesArea;
-    private int motionIndex = 0;
 
-    private static final String[][] SAMPLE_NOTES = {
-            {"PIN", "Shopping List", "Milk\nBread\nEggs\nFruits", "Checklist", "#FFF8E1"},
-            {"PIN", "Project Ideas", "Location reminders\nAI voice assistant\nNotes and checklist", "Work", "#E8F5E9"},
-            {"", "Doctor Appointment", "Dr. Sharma\nB&B Hospital\n23 June, 9:00 AM", "Health", "#EAF4FF"},
-            {"", "Daily Affirmation", "I am focused, steady, and improving.", "Personal", "#F2ECFF"},
-            {"", "Voice Note", "Brainstorm tomorrow's call agenda.", "Voice", "#FFECEF"}
+    private ActivityNotesBinding binding;
+    private NoteViewModel viewModel;
+    private NoteAdapter adapter;
+
+    private static final String[] SWATCHES = {
+            "#FFF8E1", "#E8F5E9", "#EAF4FF", "#F2ECFF", "#FFECEF"
     };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(buildContent());
-        renderSampleNotes("All Notes");
+        binding = ActivityNotesBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        viewModel = new ViewModelProvider(this).get(NoteViewModel.class);
+
+        setupRecyclerView();
+        setupChips();
+        setupSearch();
+        setupObservers();
+
+        binding.btnBack.setOnClickListener(v -> finish());
+        binding.btnAddNote.setOnClickListener(v -> showNoteDialog(null));
     }
 
-    private LinearLayout buildContent() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(TaskCallUi.background(this));
-        root.addView(topBar());
+    private void setupRecyclerView() {
+        adapter = new NoteAdapter(new NoteAdapter.OnNoteInteractionListener() {
+            @Override
+            public void onNoteClick(Note note) {
+                showNoteDialog(note);
+            }
 
-        LinearLayout body = TaskCallUi.vertical(this, 16);
-        body.addView(chips());
-        body.addView(searchRow(), TaskCallUi.margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, this, 0, 12, 0, 14));
-
-        ScrollView scroll = new ScrollView(this);
-        notesArea = new LinearLayout(this);
-        notesArea.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(notesArea);
-        body.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-
-        MaterialButton add = new MaterialButton(this);
-        add.setText("+ Add Note");
-        add.setAllCaps(false);
-        add.setTextSize(16);
-        add.setTextColor(getColor(R.color.white));
-        add.setCornerRadius(TaskCallUi.dp(this, 28));
-        add.setBackgroundColor(getColor(R.color.purple_primary));
-        add.setOnClickListener(v -> Toast.makeText(this, "Add note UI ready for Room phase", Toast.LENGTH_SHORT).show());
-        body.addView(add, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, TaskCallUi.dp(this, 56)));
-
-        root.addView(body, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        return root;
+            @Override
+            public void onPinToggle(Note note) {
+                viewModel.togglePin(note);
+            }
+        });
+        binding.rvNotes.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvNotes.setAdapter(adapter);
     }
 
-    private LinearLayout topBar() {
-        LinearLayout topBar = new LinearLayout(this);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(TaskCallUi.dp(this, 14), TaskCallUi.dp(this, 40), TaskCallUi.dp(this, 14), TaskCallUi.dp(this, 12));
-        topBar.setBackgroundColor(getColor(R.color.purple_primary));
-        TextView back = TaskCallUi.text(this, "<", 24, getColor(R.color.white), Typeface.BOLD);
-        back.setGravity(Gravity.CENTER);
-        back.setOnClickListener(v -> finish());
-        topBar.addView(back, new LinearLayout.LayoutParams(TaskCallUi.dp(this, 44), TaskCallUi.dp(this, 44)));
-        TextView title = TaskCallUi.text(this, "Notes", 20, getColor(R.color.white), Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        topBar.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView more = TaskCallUi.text(this, "More", 12, getColor(R.color.white), Typeface.BOLD);
-        more.setGravity(Gravity.CENTER);
-        topBar.addView(more, new LinearLayout.LayoutParams(TaskCallUi.dp(this, 64), TaskCallUi.dp(this, 44)));
-        return topBar;
-    }
+    private void setupChips() {
+        List<String> labels = new ArrayList<>();
+        labels.add(Note.CATEGORY_ALL);
+        labels.add(Note.CATEGORY_PINNED);
+        for (String category : getResources().getStringArray(R.array.note_categories)) {
+            labels.add(category);
+        }
 
-    private HorizontalScrollView chips() {
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(this);
-        scroll.addView(row);
-        addChip(row, "All Notes");
-        addChip(row, "Pinned");
-        addChip(row, "Checklist");
-        addChip(row, "Voice");
-        addChip(row, "Work");
-        return scroll;
-    }
-
-    private void addChip(LinearLayout row, String label) {
-        MaterialButton chip = new MaterialButton(this);
-        chip.setText(label);
-        chip.setAllCaps(false);
-        chip.setTextSize(13);
-        chip.setTextColor(getColor(R.color.purple_primary));
-        chip.setCornerRadius(TaskCallUi.dp(this, 12));
-        chip.setBackgroundColor(TaskCallUi.elevatedSurface(this));
-        chip.setOnClickListener(v -> renderSampleNotes(label));
-        row.addView(chip, TaskCallUi.margin(LinearLayout.LayoutParams.WRAP_CONTENT, TaskCallUi.dp(this, 44), this, 0, 0, 8, 0));
-    }
-
-    private LinearLayout searchRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        EditText search = new EditText(this);
-        search.setHint("Search notes...");
-        search.setSingleLine(true);
-        search.setHintTextColor(TaskCallUi.textSecondary(this));
-        search.setTextColor(TaskCallUi.textPrimary(this));
-        search.setBackground(TaskCallUi.roundedStroke(TaskCallUi.elevatedSurface(this), TaskCallUi.softPurple(this), 16, this));
-        search.setPadding(TaskCallUi.dp(this, 16), 0, TaskCallUi.dp(this, 16), 0);
-        row.addView(search, new LinearLayout.LayoutParams(0, TaskCallUi.dp(this, 54), 1));
-
-        MaterialButton tune = new MaterialButton(this);
-        tune.setText("Filter");
-        tune.setAllCaps(false);
-        tune.setTextSize(12);
-        tune.setTextColor(getColor(R.color.purple_primary));
-        tune.setCornerRadius(TaskCallUi.dp(this, 16));
-        tune.setBackgroundColor(TaskCallUi.elevatedSurface(this));
-        tune.setOnClickListener(v -> Toast.makeText(this, "Filter UI ready", Toast.LENGTH_SHORT).show());
-        row.addView(tune, TaskCallUi.margin(TaskCallUi.dp(this, 78), TaskCallUi.dp(this, 54), this, 8, 0, 0, 0));
-        return row;
-    }
-
-    private void renderSampleNotes(String filter) {
-        if (notesArea == null) return;
-        notesArea.removeAllViews();
-        motionIndex = 0;
-
-        GridLayout grid = new GridLayout(this);
-        int columns = getResources().getConfiguration().screenWidthDp >= 720 ? 2 : 1;
-        grid.setColumnCount(columns);
-        notesArea.addView(grid);
-
-        for (String[] note : SAMPLE_NOTES) {
-            boolean include = "All Notes".equals(filter)
-                    || ("Pinned".equals(filter) && "PIN".equals(note[0]))
-                    || note[3].equals(filter);
-            if (include) grid.addView(noteCard(note, columns));
+        binding.chipGroupFilters.removeAllViews();
+        for (int i = 0; i < labels.size(); i++) {
+            String label = labels.get(i);
+            Chip chip = new Chip(this);
+            chip.setText(label);
+            chip.setCheckable(true);
+            chip.setChecked(i == 0);
+            chip.setChipBackgroundColor(
+                    getResources().getColorStateList(R.color.chip_background_selector, getTheme()));
+            chip.setTextColor(
+                    getResources().getColorStateList(R.color.chip_text_selector, getTheme()));
+            chip.setChipStrokeWidth(0f);
+            chip.setOnClickListener(v -> {
+                for (int c = 0; c < binding.chipGroupFilters.getChildCount(); c++) {
+                    ((Chip) binding.chipGroupFilters.getChildAt(c)).setChecked(false);
+                }
+                chip.setChecked(true);
+                viewModel.setCategory(label);
+            });
+            binding.chipGroupFilters.addView(chip);
         }
     }
 
-    private MaterialCardView noteCard(String[] note, int columns) {
-        int color = TaskCallUi.isDark(this) ? TaskCallUi.elevatedSurface(this) : Color.parseColor(note[4]);
-        MaterialCardView card = TaskCallUi.card(this, color, 18, 2);
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setOnClickListener(v -> Toast.makeText(this, "Edit note UI ready for Room phase", Toast.LENGTH_SHORT).show());
+    private void setupSearch() {
+        binding.etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
-        LinearLayout box = TaskCallUi.vertical(this, 14);
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(TaskCallUi.text(this, note[1], 16, TaskCallUi.textPrimary(this), Typeface.BOLD), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView pin = TaskCallUi.text(this, "PIN".equals(note[0]) ? "Pinned" : "", 11, getColor(R.color.purple_primary), Typeface.BOLD);
-        pin.setGravity(Gravity.CENTER);
-        top.addView(pin, new LinearLayout.LayoutParams(TaskCallUi.dp(this, 62), TaskCallUi.dp(this, 34)));
-        box.addView(top);
-        box.addView(TaskCallUi.text(this, note[2], 14, TaskCallUi.textPrimary(this), Typeface.NORMAL));
-        TextView meta = TaskCallUi.text(this, note[3] + " • Preview", 12, TaskCallUi.textSecondary(this), Typeface.NORMAL);
-        box.addView(meta, TaskCallUi.margin(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, this, 0, 12, 0, 0));
-        card.addView(box);
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                viewModel.setQuery(s.toString());
+            }
 
-        GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-        params.width = columns == 1
-                ? LinearLayout.LayoutParams.MATCH_PARENT
-                : (getResources().getDisplayMetrics().widthPixels - TaskCallUi.dp(this, 48)) / 2;
-        params.setMargins(0, 0, columns == 1 ? 0 : TaskCallUi.dp(this, 8), TaskCallUi.dp(this, 12));
-        card.setLayoutParams(params);
-        TaskCallUi.enter(card, motionIndex++);
-        return card;
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+    }
+
+    private void setupObservers() {
+        viewModel.notes.observe(this, notes -> {
+            adapter.submitList(notes);
+            boolean empty = notes == null || notes.isEmpty();
+            binding.rvNotes.setVisibility(empty ? View.GONE : View.VISIBLE);
+            binding.tvEmptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        });
+    }
+
+    // ---------------------------------------------------------------
+    // Add / Edit dialog
+    // ---------------------------------------------------------------
+
+    private void showNoteDialog(Note existing) {
+        DialogAddNoteBinding dialogBinding =
+                DialogAddNoteBinding.inflate(LayoutInflater.from(this));
+
+        String[] categories = getResources().getStringArray(R.array.note_categories);
+        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, categories);
+        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        dialogBinding.spinnerCategory.setAdapter(spinnerAdapter);
+
+        final String[] selectedColor = {SWATCHES[0]};
+        List<View> swatchViews = buildColorSwatches(dialogBinding.colorSwatchRow, selectedColor);
+
+        if (existing != null) {
+            dialogBinding.etTitle.setText(existing.title);
+            dialogBinding.etContent.setText(existing.content);
+            dialogBinding.cbPinned.setChecked(existing.isPinned);
+            dialogBinding.btnDeleteNote.setVisibility(View.VISIBLE);
+            selectedColor[0] = existing.colorHex != null ? existing.colorHex : SWATCHES[0];
+            refreshSwatchSelection(swatchViews, selectedColor[0]);
+
+            int index = indexOf(categories, existing.category);
+            if (index >= 0) dialogBinding.spinnerCategory.setSelection(index);
+        } else {
+            refreshSwatchSelection(swatchViews, selectedColor[0]);
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(existing == null ? "Add Note" : "Edit Note")
+                .setView(dialogBinding.getRoot())
+                .create();
+
+        dialogBinding.btnSaveNote.setOnClickListener(v -> {
+            String title = dialogBinding.etTitle.getText().toString().trim();
+            String content = dialogBinding.etContent.getText().toString().trim();
+
+            if (title.isEmpty()) {
+                dialogBinding.etTitle.setError("Title required");
+                return;
+            }
+
+            String category = (String) dialogBinding.spinnerCategory.getSelectedItem();
+            boolean pinned = dialogBinding.cbPinned.isChecked();
+
+            if (existing == null) {
+                Note note = new Note(title, content, category, selectedColor[0], pinned);
+                viewModel.insert(note);
+            } else {
+                existing.title = title;
+                existing.content = content;
+                existing.category = category;
+                existing.colorHex = selectedColor[0];
+                existing.isPinned = pinned;
+                existing.updatedAt = System.currentTimeMillis();
+                viewModel.update(existing);
+            }
+            dialog.dismiss();
+        });
+
+        dialogBinding.btnDeleteNote.setOnClickListener(v -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("Delete note?")
+                    .setMessage("This can't be undone.")
+                    .setPositiveButton("Delete", (d, which) -> {
+                        viewModel.delete(existing);
+                        dialog.dismiss();
+                        Toast.makeText(this, "Note deleted", Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+
+        dialog.show();
+    }
+
+    private List<View> buildColorSwatches(LinearLayout row, String[] selectedColor) {
+        row.removeAllViews();
+        List<View> views = new ArrayList<>();
+        int size = (int) (32 * getResources().getDisplayMetrics().density);
+        int margin = (int) (8 * getResources().getDisplayMetrics().density);
+
+        for (String hex : SWATCHES) {
+            View swatch = new View(this);
+            swatch.setTag(hex);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+            params.setMargins(0, 0, margin, 0);
+            swatch.setLayoutParams(params);
+            swatch.setOnClickListener(v -> {
+                selectedColor[0] = hex;
+                refreshSwatchSelection(views, hex);
+            });
+            views.add(swatch);
+            row.addView(swatch);
+        }
+        return views;
+    }
+
+    private void refreshSwatchSelection(List<View> views, String selectedHex) {
+        for (View v : views) {
+            String hex = (String) v.getTag();
+            GradientDrawable drawable = new GradientDrawable();
+            drawable.setShape(GradientDrawable.OVAL);
+            drawable.setColor(android.graphics.Color.parseColor(hex));
+            boolean selected = hex.equalsIgnoreCase(selectedHex);
+            int strokeWidth = (int) (2 * getResources().getDisplayMetrics().density);
+            drawable.setStroke(strokeWidth, selected
+                    ? getColor(R.color.purple_primary)
+                    : android.graphics.Color.TRANSPARENT);
+            v.setBackground(drawable);
+        }
+    }
+
+    private int indexOf(String[] array, String value) {
+        if (value == null) return -1;
+        for (int i = 0; i < array.length; i++) {
+            if (array[i].equals(value)) return i;
+        }
+        return -1;
     }
 }

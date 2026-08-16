@@ -6,6 +6,9 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.net.Uri;
+import android.os.PowerManager;
+import android.provider.Settings;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
@@ -17,6 +20,7 @@ import com.Rabi.taskcall.screens.NotesActivity;
 import com.Rabi.taskcall.screens.SmartLocationReminderActivity;
 import com.Rabi.taskcall.databinding.ActivityMainBinding;
 import com.Rabi.taskcall.ui.viewmodel.TaskViewModel;
+import android.content.SharedPreferences;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -33,9 +37,27 @@ public class MainActivity extends AppCompatActivity {
         setupViewModel();
         setupRecyclerView();
         setupClickListeners();
+        setupGreeting();
         requestExactAlarmPermission();
         requestNotificationPermission();
+        requestBatteryOptimizationExemption();
     }
+
+    private void requestBatteryOptimizationExemption() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        String packageName = getPackageName();
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(Uri.parse("package:" + packageName));
+            startActivity(intent);
+        }
+    }
+    private void setupGreeting() {
+        SharedPreferences prefs = getSharedPreferences(OnboardingActivity.PREFS_NAME, MODE_PRIVATE);
+        String name = prefs.getString(OnboardingActivity.KEY_USER_NAME, "there");
+        binding.tvGreeting.setText("Namaste, " + name + "!");
+    }
+
 
     private void setupViewModel() {
         taskViewModel = new ViewModelProvider(this).get(TaskViewModel.class);

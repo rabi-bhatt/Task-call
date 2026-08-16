@@ -43,7 +43,11 @@ public class AlarmScheduler {
     }
 
     public static void scheduleSnooze(Context context, Task task) {
-        long snoozeTime = System.currentTimeMillis() + (SNOOZE_MINUTES * 60 * 1000L);
+        scheduleSnooze(context, task, SNOOZE_MINUTES);
+    }
+
+    public static void scheduleSnooze(Context context, Task task, int minutes) {
+        long snoozeTime = System.currentTimeMillis() + (minutes * 60 * 1000L);
         task.dateTimeMillis = snoozeTime;
         scheduleAlarm(context, task);
     }

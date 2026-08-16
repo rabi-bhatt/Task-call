@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Intent;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -22,47 +23,51 @@ public class ReminderService extends Service {
 
     private static final String CHANNEL_ID = "task_call_reminder";
     private static final int NOTIF_ID = 1001;
+    private PowerManager.WakeLock wakeLock;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         createNotificationChannel();
 
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TaskCall::ReminderServiceWakeLock");
+            wakeLock.acquire(60 * 1000L);
+        }
+
         int taskId = intent.getIntExtra(AlarmReceiver.EXTRA_TASK_ID, -1);
 
-        // Start foreground immediately with a basic notification
         startForeground(NOTIF_ID, buildNotification("Loading reminder..."));
 
         if (taskId == -1) {
+            releaseWakeLock();
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        // Load task from DB on background thread
         Executors.newSingleThreadExecutor().execute(() -> {
             Task task = TaskDatabase.getInstance(getApplicationContext())
                     .taskDao()
                     .getTaskByIdSync(taskId);
 
             if (task == null || task.isCompleted) {
+                releaseWakeLock();
                 stopSelf();
                 return;
             }
 
-            // Update notification with task title
             NotificationManager nm =
                     (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null) {
                 nm.notify(NOTIF_ID, buildNotification(task.title));
             }
 
-            // Speak the task name using TTS
             if (task.voiceEnabled) {
                 VoiceReminderHelper voiceHelper =
                         new VoiceReminderHelper(getApplicationContext());
                 voiceHelper.speak(task, null);
             }
 
-// Launch full-screen incoming reminder activity
             Intent fullScreenIntent = new Intent(
                     getApplicationContext(),
                     IncomingReminderActivity.class
@@ -72,15 +77,21 @@ public class ReminderService extends Service {
                     Intent.FLAG_ACTIVITY_NO_USER_ACTION);
             startActivity(fullScreenIntent);
 
-// If repeatUntilDone — schedule next alarm in 5 minutes
             if (task.repeatUntilDone && !task.isCompleted) {
                 AlarmScheduler.scheduleSnooze(getApplicationContext(), task);
             }
 
+            releaseWakeLock();
             stopSelf();
         });
 
         return START_NOT_STICKY;
+    }
+
+    private void releaseWakeLock() {
+        if (wakeLock != null && wakeLock.isHeld()) {
+            wakeLock.release();
+        }
     }
 
     private Notification buildNotification(String taskTitle) {
